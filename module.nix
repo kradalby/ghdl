@@ -4,7 +4,7 @@
 #     enable = true;
 #     environmentFile = config.age.secrets.ghdl.path; # GHDL_GITHUB_TOKEN=... TS_AUTHKEY=...
 #   };
-self:
+callApp:
 {
   config,
   lib,
@@ -23,8 +23,9 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      defaultText = lib.literalExpression "ghdl flake package";
+      # Built on the host's pkgs with the pinned Go: same derivation as the overlay.
+      default = callApp pkgs;
+      defaultText = lib.literalMD "ghdl built on `pkgs` with the flake's pinned Go";
       description = "The ghdl package to run.";
     };
 
