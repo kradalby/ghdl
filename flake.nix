@@ -1,22 +1,12 @@
 {
   description = "ghdl — scrape GitHub/Docker Hub/GHCR download counts into SQLite, serve for Grafana";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
-    flake-checks.url = "github:kradalby/flake-checks";
-    flake-checks.inputs.nixpkgs.follows = "nixpkgs";
-    flake-checks.inputs.flake-utils.follows = "flake-utils";
-  };
-
+  # Inputs are tack pins (.tack/pins.toml); `tack update` moves them.
   outputs =
-    {
-      self,
-      nixpkgs,
-      flake-utils,
-      flake-checks,
-    }:
+    { self, ... }@args:
     let
+      inputs = (import ./.tack) { overrides = args.tackOverrides or { }; };
+      inherit (inputs) nixpkgs flake-utils kranix;
       hashes = builtins.fromJSON (builtins.readFile ./flakehashes.json);
     in
     {
@@ -32,7 +22,7 @@
       let
         # nixpkgs' bare `go` is still 1.26 while this repo targets 1.27, so the
         # Go version is named explicitly everywhere as `go_latest`, and gofumpt
-        # is rebuilt with it. goimports needs no rebuild: flake-checks puts
+        # is rebuilt with it. goimports needs no rebuild: kranix puts
         # goPkg first on its PATH, so its `go` accepts the 1.27 directive.
         goOverlay = _final: prev: {
           gofumpt = prev.gofumpt.override { buildGoModule = prev.buildGoLatestModule; };
@@ -41,7 +31,7 @@
           inherit system;
           overlays = [ goOverlay ];
         };
-        fc = flake-checks.lib;
+        kn = kranix.lib;
         common = {
           inherit pkgs;
           root = ./.;
@@ -50,14 +40,14 @@
           vendorHash = hashes.vendor.sri;
           goPkg = pkgs.go_latest;
           subPackages = [ "cmd/ghdl" ];
-          # db/db.go embeds schema.sql via //go:embed; flake-checks' src filter
+          # db/db.go embeds schema.sql via //go:embed; kranix' src filter
           # whitelists .go files, so the embedded schema must be added explicitly.
           extraSrc = [ ./db/schema.sql ];
         };
         # The dashboard generator is its own build so the Grafana Foundation SDK
         # stays out of the service binary. Its built output is captured as a
         # derivation below — running it *is* the validation (bad JSON exits non-zero).
-        dashboard = fc.goBuild (
+        dashboard = kn.goBuild (
           common
           // {
             pname = "ghdl-dashboard";
@@ -67,7 +57,7 @@
       in
       {
         packages = {
-          default = (fc.goBuild common).overrideAttrs (_: {
+          default = (kn.goBuild common).overrideAttrs (_: {
             meta.mainProgram = "ghdl";
           });
           inherit dashboard;
@@ -76,14 +66,14 @@
             ${dashboard}/bin/dashboard -out $out
           '';
         };
-        formatter = fc.formatter common;
+        formatter = kn.formatter common;
         devShells.default = pkgs.mkShell {
           packages = [
             pkgs.go_latest
             pkgs.gopls
             pkgs.golangci-lint
             pkgs.gofumpt
-            (fc.formatter common)
+            (kn.formatter common)
             pkgs.prek
             pkgs.sqlc
             pkgs.govulncheck
@@ -96,15 +86,15 @@
           '';
         };
         checks = {
-          build = fc.goBuild common;
-          gotest = fc.goTest (common // { goRace = true; });
-          golangci-lint = fc.goLint common;
-          formatting = fc.goFormat common;
+          build = kn.goBuild common;
+          gotest = kn.goTest (common // { goRace = true; });
+          golangci-lint = kn.goLint common;
+          formatting = kn.goFormat common;
           # db/dbsqlc is sqlc output, not `go generate` output: there are no
           # //go:generate directives, so the drift check drives sqlc directly.
           # sqlc reads sqlc.yaml + db/schema.sql + db/queries/, all of which the
           # default .go-only src filter drops, hence the extraSrc additions.
-          generate = fc.goGenerate (
+          generate = kn.goGenerate (
             common
             // {
               extraSrc = common.extraSrc ++ [
