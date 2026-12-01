@@ -133,7 +133,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg *config) error {
 	}, web.WithLogger(log),
 		// tsnet defaults its state to $HOME/.config, which is /var/empty under
 		// the hardened unit; keep it in the writable state directory instead.
-		web.WithTailscaleStateDir(filepath.Join(*cfg.stateDir, "tsnet")))
+		web.WithTailscaleStateDir(filepath.Join(*cfg.stateDir, "tsnet")),
+		web.WithTailnetHostCheck())
 	if err != nil {
 		return fmt.Errorf("build server: %w", err)
 	}
