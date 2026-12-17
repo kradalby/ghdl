@@ -38,6 +38,16 @@
     {
       overlays.default = final: _: { ghdl = callApp final; };
       nixosModules.default = import ./module.nix callApp;
+
+      # The alert rules for one fleet: a rules file for services.prometheus.ruleFiles.
+      # job is the fleet's scrape job for ghdl; every selector carries it.
+      lib.prometheusRules =
+        { pkgs, job }:
+        pkgs.runCommand "ghdl.rules.yaml" { } ''
+          ${
+            self.packages.${pkgs.stdenv.hostPlatform.system}.dashboard
+          }/bin/dashboard -alerts ${pkgs.lib.escapeShellArg job} > $out
+        '';
     }
     # eachDefaultSystem still lists x86_64-darwin, which nixpkgs 26.11 dropped:
     # evaluating any output for it throws.
@@ -89,6 +99,21 @@
           gotest = kn.goTest (common' // { goRace = true; });
           golangci-lint = kn.goLint common';
           formatting = kn.goFormat common';
+          # promtool check + test, and no alert without a test.
+          prometheus-rules = kn.prometheusRules {
+            inherit pkgs;
+            name = "ghdl";
+            src = pkgs.runCommand "ghdl-alerts" { } ''
+              mkdir $out
+              cp ${
+                self.lib.prometheusRules {
+                  inherit pkgs;
+                  job = "ghdl";
+                }
+              } $out/ghdl.rules.yaml
+              cp ${./cmd/dashboard/alerts.test.yaml} $out/tests.yaml
+            '';
+          };
           # db/dbsqlc is sqlc output, not `go generate` output: there are no
           # //go:generate directives, so the drift check drives sqlc directly.
           # sqlc reads sqlc.yaml + db/schema.sql + db/queries/, all of which the
