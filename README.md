@@ -35,7 +35,7 @@ ghdl --state-dir=/var/lib/ghdl
 ```
 
 It joins the tailnet as its own node (`--hostname`, default `ghdl`) and also
-serves a local listener (`--local-addr`). The JSON API and `/metrics` are
+serves a local listener (`--listen-addr`). The JSON API and `/metrics` are
 reachable at `http://ghdl/` from anywhere on the tailnet.
 
 Configuration is via flags or `GHDL_`-prefixed env vars. Secrets come only from
