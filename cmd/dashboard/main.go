@@ -12,7 +12,13 @@ import (
 
 func main() {
 	out := flag.String("out", "", "directory to write ghdl.json and ghdl-service.json (default: print ghdl.json to stdout)")
+	alerts := flag.String("alerts", "", "print the Prometheus alert rules for this scrape job instead of the dashboards")
 	flag.Parse()
+
+	if *alerts != "" {
+		check(runAlerts(os.Stdout, *alerts), "write alerts")
+		return
+	}
 
 	data, err := buildDataDashboard()
 	check(err, "build data dashboard")
