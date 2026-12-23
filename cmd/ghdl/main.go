@@ -61,7 +61,7 @@ type config struct {
 	hostname       *string
 	stateDir       *string
 	dbPath         *string
-	localAddr      *string
+	listenAddr     *string
 	interval       *time.Duration
 	githubRepos    *string
 	dockerhubRepos *string
@@ -76,7 +76,7 @@ func newCommand(log *slog.Logger, lvl *slog.LevelVar) *ff.Command {
 		hostname:       fs.StringLong("hostname", "ghdl", "tailnet hostname to serve as"),
 		stateDir:       fs.StringLong("state-dir", "", "directory for tsnet state and the database (required)"),
 		dbPath:         fs.StringLong("db-path", "", "SQLite database path (default <state-dir>/ghdl.db)"),
-		localAddr:      fs.StringLong("local-addr", "127.0.0.1:9091", "loopback address for the local HTTP listener"),
+		listenAddr:     fs.StringLong("listen-addr", "127.0.0.1:9091", "loopback address for the local HTTP listener"),
 		interval:       fs.DurationLong("interval", 24*time.Hour, "how often to scrape the sources"),
 		githubRepos:    fs.StringLong("github-repos", "juanfont/headscale", "comma-separated owner/repo list for GitHub release downloads"),
 		dockerhubRepos: fs.StringLong("dockerhub-repos", "headscale/headscale", "comma-separated namespace/repo list for Docker Hub pulls"),
@@ -127,7 +127,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *config) error {
 
 	srv, err := web.NewServer(web.ServerConfig{
 		Hostname:        *cfg.hostname,
-		LocalAddr:       *cfg.localAddr,
+		LocalAddr:       *cfg.listenAddr,
 		AuthKey:         os.Getenv("TS_AUTHKEY"),
 		EnableTailscale: !*cfg.dev,
 	}, web.WithLogger(log),

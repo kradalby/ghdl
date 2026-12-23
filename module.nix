@@ -47,7 +47,7 @@ in
       description = "Tailnet hostname to serve as (its own tsnet node).";
     };
 
-    localAddr = lib.mkOption {
+    listenAddr = lib.mkOption {
       type = lib.types.str;
       default = "127.0.0.1:9091";
       description = "Loopback address for the local HTTP listener.";
@@ -113,7 +113,7 @@ in
           (lib.getExe cfg.package)
           "--hostname=${cfg.hostname}"
           "--state-dir=/var/lib/ghdl"
-          "--local-addr=${cfg.localAddr}"
+          "--listen-addr=${cfg.listenAddr}"
           "--interval=${cfg.interval}"
           "--github-repos=${lib.concatStringsSep "," cfg.githubRepos}"
           "--dockerhub-repos=${lib.concatStringsSep "," cfg.dockerhubRepos}"
