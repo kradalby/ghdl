@@ -9,7 +9,7 @@ require (
 	github.com/google/go-github/v92 v92.0.0
 	github.com/grafana/grafana-foundation-sdk/go v0.0.22
 	github.com/juanfont/headscale v0.29.8
-	github.com/kradalby/kra v0.0.0-20261201202351-cabbf50dd1d8
+	github.com/kradalby/kra v0.0.0-20261229173024-d5b48a3764a8
 	github.com/peterbourgon/ff/v4 v4.0.0-beta.1
 	github.com/prometheus/client_golang v1.25.0
 	github.com/stretchr/testify v1.12.1
